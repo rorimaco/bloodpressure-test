@@ -1,5 +1,6 @@
 ﻿@page
 @model BPCalculator.Pages.BloodPressureModel
+@using Microsoft.AspNetCore.Http
 
 @{
     ViewData["Title"] = "BP Category Calculator";
@@ -23,13 +24,47 @@
                 <span asp-validation-for="BP.Diastolic" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <input type="submit" value="Submit" class="btn btn-default" />
+                <input type="submit" value="Submit" class="btn btn-success" />
             </div>
-            @if (ViewData.ModelState.IsValid)
-            {
-                <div class="form-group">
-                    @Html.DisplayFor(model => model.BP.Category, new { htmlAttributes = new { @class = "form-control" } })
-                </div>
+            @if (Request.Method == "POST" && ViewData.ModelState.IsValid)
+            {    
+            @*
+                My feature that I will be creating will involve a blood pressure graph.
+                1. It will have two bars for Systolic and Diastolic readings
+                2. It will post the results
+                3. It will give more information about the blood pressure
+            *@
+
+             @* 1. We will first create the bar *@
+             <div class="alert alert-dismissible">
+               <button type="button" class="close" data-dismiss="alert" aria-label="Close">&times;</button>
+            <h4>Blood Pressure Results</h4>
+            <svg width="400" height="200">
+                <linearGradient id="pressure">
+                    <stop offset="0%" stop-color="green" />
+                    <stop offset="50%" stop-color="yellow" />
+                    <stop offset="100%" stop-color="red" />
+                </linearGradient>
+            <rect x="0" y="50" width="400" height="30" fill="url(#pressure)" />
+    
+                @* 2. We will create the Diastolic and Systolic markers *@
+                <g id="systolicMarker" transform="translate(@(Model.BP.SystolicChart * 4) 0)">
+                    <path d="M 0 40 L 0 90" stroke="black" stroke-width="2" />
+                    <text x="0" y="30" font-size="12" text-anchor="middle" >SYS @Model.BP.Systolic</text>
+                </g>
+                <g id="diastolicMarker" transform="translate(@(Model.BP.DiastolicChart * 4) 0)">
+                    <path d="M 0 40 L 0 90" stroke="black" stroke-width="2" />
+                    <text x="0" y="110" text-anchor="middle" font-size="12">DIA @Model.BP.Diastolic</text>
+                </g>
+              </svg>
+  
+              @* 3. We will now create information about the blood pressure category *@ 
+              <h5>Result: @Model.BP.Systolic/@Model.BP.Diastolic mmHg 
+                  <div class="form-group">
+               This is a sign of: @Html.DisplayFor(model => model.BP.Category, new { htmlAttributes = new { @class = "form-control" } })
+            </div>
+              </h5>
+            </div>
             }
         </form>
     </div>
