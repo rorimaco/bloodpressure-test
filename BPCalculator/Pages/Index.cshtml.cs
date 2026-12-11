@@ -11,7 +11,7 @@ namespace BPCalculator.Pages
     {
         //Adding this to allow telemetry to have functionality
         private readonly TelemetryClient _telemetryClient;
-        public BloodPressureModel(TelemetryClient telemetryClient)
+        public BloodPressureModel(TelemetryClient telemetryClient = null)
         {
             _telemetryClient = telemetryClient;
         }
@@ -37,11 +37,11 @@ namespace BPCalculator.Pages
             //Here we can use it make events
             if(ModelState.IsValid)
             {
-                _telemetryClient.TrackEvent("SuccessfulCalculation");
+                _telemetryClient?.TrackEvent("SuccessfulCalculation");
             }
             else
             {
-                _telemetryClient.TrackEvent("UnsuccessfulCalculation");
+                _telemetryClient?.TrackEvent("UnsuccessfulCalculation");
             }
             return Page();
         }
