@@ -24,7 +24,10 @@ namespace BPCalculator
         {
             services.AddRazorPages();
             //Adding to register the telemetry service.
-            services.AddApplicationInsightsTelemetry();
+            if (!string.IsNullOrWhiteSpace(Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+            {
+                services.AddApplicationInsightsTelemetry();
+            }
         }
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
