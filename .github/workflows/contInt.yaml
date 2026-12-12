@@ -39,6 +39,17 @@ jobs:
       - name: Restoration of dependencies
         run: dotnet restore
 
+      - name: Security Dependencies
+        run: | 
+          set -o pipefail
+          dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerability-report.log 
+          if grep -q "has the following vulnerable packages:" vulnerability-report.log; then
+            echo "Vulnerable packages found. The build has failed."
+            exit 1
+          else
+            echo "No Vulnerable packages found"
+          fi
+
       - name: SonarCloud Scan
         env:
               SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -48,7 +59,8 @@ jobs:
           /o:"rorimaco" \
           /d:sonar.host.url="https://sonarcloud.io" \
           /d:sonar.token=$SONAR_TOKEN \
-          /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml"
+          /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
+          /d:sonar.qualitygate.wait=${{ github.ref == 'refs/heads/master' }}
 
       - name: Application building
         run: dotnet build --no-restore
@@ -66,9 +78,35 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: dotnet sonarscanner end /d:sonar.token=$SONAR_TOKEN
 
+      - name: Checking code coverage
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          reports = glob.glob("TestResults/**/coverage.cobertura.xml", recursive=True)
+
+          if not reports:
+              raise SystemExit("Coverage report not found")
+
+          for report in reports:
+              coverage = float(ET.parse(report).getroot().attrib["line-rate"]) * 100
+              print(f"Code coverage: {coverage:.2f}%")
+
+              if coverage < 80:
+                  raise SystemExit("Code coverage is below 80%")
+          PY
+
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-and-coverage-results
           path: TestResults/
+
+      - name: Security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-security-report
+          path: vulnerable-dependencies-report.log
