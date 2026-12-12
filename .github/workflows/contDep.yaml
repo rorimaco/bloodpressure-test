@@ -32,12 +32,12 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Playwright installation
-        run: ./node_modules/.bin/ playwright install --with-deps chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: E2E Tests in Playwright
         env:
           BASE_URL: http://localhost:8080
-        run: ./node_modules/.bin/ playwright test tests/end2end --reporter=list, html
+        run: ./node_modules/.bin/playwright test tests/end2end --reporter=list, html
 
       - name: Getting the test results 
         if: always()
