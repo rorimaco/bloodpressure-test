@@ -1,9 +1,6 @@
 name: Continuous Deployment
 on:
-  push:
-    branches:
-      - dockerWork
-  workflow_dispatch: 
+  workflow_call:
 
 permissions:
     contents: read
@@ -31,3 +28,4 @@ jobs:
       - name: Stop Docker container
         if: always()
         run: docker rm -f bloodpressure-app
+

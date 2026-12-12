@@ -110,3 +110,7 @@ jobs:
         with:
           name: dependency-security-report
           path: vulnerable-dependencies-report.log
+
+    container-build:
+      needs: build-and-test
+      uses: ./.github/workflows/contDep.yaml
