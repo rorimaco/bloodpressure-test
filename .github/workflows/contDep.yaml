@@ -24,7 +24,7 @@ jobs:
         run: curl --fail --retry 5 --retry-delay 3 --retry-all-errors --max-time 10 http://localhost:8080 
 
       - name: Node setup
-        uses: ~/setup-node@v4
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
 
