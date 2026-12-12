@@ -43,11 +43,11 @@ jobs:
         run: | 
           set -o pipefail
           dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerability-report.log 
-          if grep -q "No vulnerable packages found." vulnerability-report.log; then
-            echo "There are no vulnerable packages. The build has passed."
+          if grep -q "has the following vulnerable packages:" vulnerability-report.log; then
+            echo "Vulnerable packages found. The build has failed."
+            exit 1
           else
             echo "No Vulnerable packages found"
-            exit 1
           fi
 
       - name: SonarCloud Scan
