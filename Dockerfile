@@ -1,4 +1,4 @@
-from mcr.microsoft/dotnet/sdk:10.1 AS build
+from mcr.microsoft/dotnet/sdk:10.0 AS build
 
 WORKDIR /src
 
@@ -10,7 +10,7 @@ COPY . .
 
 RUN dotnet publish BPCalculator/BPCalculator.csproj -c Release -o /app/publish --no-restore
 
-from mcr.microsfot/dotnet/aspnet:10.1 
+from mcr.microsfot/dotnet/aspnet:10.0
 
 WORKDIR /app
 
