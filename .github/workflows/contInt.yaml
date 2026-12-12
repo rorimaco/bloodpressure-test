@@ -7,17 +7,17 @@ on:
   pull_request:
     branches:
       - master
-  workflow_dispatch: 
+  workflow_dispatch:
 
 permissions:
-    contents: read
-  
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
     steps:
 
-      - name:  Checking the source code
+      - name: Checking the source code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -40,9 +40,9 @@ jobs:
         run: dotnet restore
 
       - name: Security Dependencies
-        run: | 
+        run: |
           set -o pipefail
-          dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerability-report.log 
+          dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerability-report.log
           if grep -q "has the following vulnerable packages:" vulnerability-report.log; then
             echo "Vulnerable packages found. The build has failed."
             exit 1
@@ -52,7 +52,7 @@ jobs:
 
       - name: SonarCloud Scan
         env:
-              SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           dotnet sonarscanner begin \
           /k:"rorimaco_bloodpressure-test" \
@@ -67,11 +67,11 @@ jobs:
 
       - name: Run tests
         run: |
-         dotnet test --no-build --verbosity normal \
-           --collect:"XPlat Code Coverage" \
-           --results-directory TestResults \
-           --logger trx \
-           -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
+          dotnet test --no-build --verbosity normal \
+            --collect:"XPlat Code Coverage" \
+            --results-directory TestResults \
+            --logger trx \
+            -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
 
       - name: SonarCloud End Analysis
         env:
@@ -111,6 +111,6 @@ jobs:
           name: dependency-security-report
           path: vulnerable-dependencies-report.log
 
-    container-build:
-      needs: build-and-test
-      uses: ./.github/workflows/contDep.yaml
+  container-build:
+    needs: build-and-test
+    uses: ./.github/workflows/contDep.yaml
