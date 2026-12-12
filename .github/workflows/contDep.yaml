@@ -24,7 +24,7 @@ jobs:
         run: curl --fail --retry 5 --retry-delay 3 --retry-all-errors --max-time 10 http://localhost:8080 
 
       - name: Node setup
-        uses: actions/setup-node@v4
+        uses: ~/setup-node@v4
         with:
           node-version: '22'
 
@@ -32,12 +32,12 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Playwright installation
-        run: npx playwright install --with-deps chromium
+        run: ./node_modules/.bin/ playwright install --with-deps chromium
 
       - name: E2E Tests in Playwright
         env:
           BASE_URL: http://localhost:8080
-        run: npx playwright test tests/end2end --reporter=list, html
+        run: ./node_modules/.bin/ playwright test tests/end2end --reporter=list, html
 
       - name: Getting the test results 
         if: always()
