@@ -1,5 +1,5 @@
 const baseURL = process.env.base_URL || 'http://localhost:8080';
-const { test, expected } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 const readings = [
     { systolic: 80, diastolic: 120, category: "Low Blood Pressure" },
     { systolic: 100, diastolic: 60, category: "Normal Blood Pressure" },
