@@ -37,7 +37,7 @@ jobs:
       - name: E2E Tests in Playwright
         env:
           BASE_URL: http://localhost:8080
-        run: ./node_modules/.bin/playwright test tests/end2end --reporter=list, html
+        run: ./node_modules/.bin/playwright test tests/end2end --reporter=list,html
 
       - name: Getting the test results 
         if: always()
