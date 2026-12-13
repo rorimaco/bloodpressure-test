@@ -109,7 +109,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: dependency-security-report
-          path: vulnerable-report.log
+          path: vulnerability-report.log
 
   container-build:
     needs: build-and-test
