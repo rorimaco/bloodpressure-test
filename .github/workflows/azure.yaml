@@ -1,0 +1,37 @@
+name: Azure
+
+on:
+  workflow_call:
+
+jobs:
+  deploy-azure:
+    runs-on: ubuntu-latest
+    environment: bloodpressure-production
+
+    permissions:
+      contents: read
+      id-token: write
+
+    concurrency: 
+      group: azure-production
+      cancel-in-progress: false
+
+    env:
+      APP_NAME: bloodpressure-test-app
+      RESOURCE_GROUP: bloodpressure-test
+
+    steps:
+      - name: Authentication
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Docker image deployment
+        run: |
+          az containerapp update \
+          --name "$APP_NAME" \
+          --resource-group "$RESOURCE_GROUP" \
+          --image "ghcr.io/rorimaco/bloodpressure-test:${GITHUB_SHA}"
+    
