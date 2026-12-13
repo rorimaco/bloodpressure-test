@@ -104,3 +104,23 @@ jobs:
         if: always()
         run: docker rm -f bloodpressure-app
 
+      - name: Docker image save
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: docker save bloodpressure-test -o release-image.tar
+
+      - name: Docker image upload
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-release-image
+          path: release-image.tar
+          retention-days: 1
+
+  publish-image:
+    needs: docker-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'rorimaco/bloodpressure-test'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/images.yaml
+
