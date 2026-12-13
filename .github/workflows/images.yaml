@@ -1,0 +1,40 @@
+name: Image Publishing
+on:
+  workflow_call:
+
+jobs:
+  publish-image:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download the docker image
+        uses: actions/download-artifact@v4
+        with:
+          name: tested-release-image
+
+      - name: Loading docker image
+        run: docker load -i release-image.tar
+
+      - name: Login GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Docker image tag
+        run: |
+          docker tag bloodpressure-test ghcr.io/rorimaco/bloodpressure-test:latest
+          docker tag bloodpressure-test ghcr.io/rorimaco/bloodpressure-test:${GITHUB_SHA}
+
+      - name: Docker image publish
+        run: |
+          docker push ghcr.io/rorimaco/bloodpressure-test:${GITHUB_SHA}
+          docker push ghcr.io/rorimaco/bloodpressure-test:latest
+
+      - name: GHCR logout
+        if: always()
+        run: docker logout ghcr.io
