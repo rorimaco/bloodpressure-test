@@ -56,7 +56,22 @@ jobs:
               -v "$PWD/performance-results:/results" \
               grafana/k6:latest run /scripts/loadingTests.js \
               --summary-export=/results/summary.json 
-       
+
+      - name: OWASP security run
+        run: |
+          mkdir -p owasp-results
+          -v "$PWD/tests/security:/zap/wrk:rw" \
+          ghcr.io/zaproxy/zaproxy:stable \
+          zap-baseline.py -t http://localhost:8080 -r owasp-report.html -J owasp-report.json \
+          -m 1
+
+      - name: ZAP report upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-report
+          path: owasp-results/
+
       - name: Displaying the logs of the Docker container
         run: docker logs bloodpressure-app
 

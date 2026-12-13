@@ -259,3 +259,20 @@ paket-files/
 # Python Tools for Visual Studio (PTVS)
 __pycache__/
 *.pyc
+
+# Code coverage reports
+CoverageReport/
+
+# Playwright reports
+playwright-report/
+test-results/
+
+# Performance testing reports
+performance-results/
+
+# OWASP security reports
+owasp-results/
+
+# Environment variables
+.env
+.env.*
