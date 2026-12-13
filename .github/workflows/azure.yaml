@@ -19,6 +19,7 @@ jobs:
     env:
       APP_NAME: bloodpressure-test-app
       RESOURCE_GROUP: bloodpressure-test
+      AZURE_CORE_OUTPUT: none
 
     steps:
       - name: Authentication
@@ -28,12 +29,93 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Docker image deployment
+      - name: Saving the previous Docker image
+        id: previous
         run: |
+          PREVIOUS_IMAGE=$(az containerapp show \
+            --name "$APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "properties.template.containers[0].image" \
+            -o tsv)
+
+          if [[ -z "$PREVIOUS_IMAGE" || "$PREVIOUS_IMAGE" == *:latest ]]; then
+            echo "No reliable rollback image available"
+            exit 1
+          fi
+
+          echo "image=$PREVIOUS_IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Getting the application URL
+        id: application
+        run: |
+          FQDN=$(az containerapp show \
+            --name "$APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "properties.configuration.ingress.fqdn" \
+            -o tsv)
+
+          test -n "$FQDN"
+          echo "url=https://$FQDN" >> "$GITHUB_OUTPUT"
+
+      - name: Docker image deployment
+        id: |
           az containerapp update \
           --name "$APP_NAME" \
           --resource-group "$RESOURCE_GROUP" \
           --image "ghcr.io/rorimaco/bloodpressure-test:${GITHUB_SHA}"
+
+      - name: Production smoke testing
+        env:
+          APP_URL: ${{ steps.application.outputs.url }}
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error \
+              --max-time 20 "$APP_URL" -o response.html &&
+              grep -q 'BP_Systolic' response.html &&
+              grep -q 'BP_Diastolic' response.html; then
+                echo "Production smoke test passed"
+                exit 0
+            fi
+
+            echo "Waiting for the application"
+            sleep 10
+          done
+
+          echo "Production smoke test failed"
+          exit 1
+
+      - name: Automatic rollback
+        id: rollback
+        if: ${{ failure() && steps.previous.outcome == 'success' && steps.deployment.outcome != 'skipped' }}
+        env:
+          PREVIOUS_IMAGE: ${{ steps.previous.outputs.image }}
+        run: |
+          echo "Restoring the previous Docker image"
+
+          az containerapp update \
+            --name "$APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$PREVIOUS_IMAGE"
+
+      - name: Checking rollback recovery
+        if: ${{ failure() && steps.previous.outcome == 'success' && (steps.deployment.outcome == 'success' || steps.deployment.outcome == 'failure') }}
+        env:
+          APP_URL: ${{ steps.application.outputs.url }}
+        run: |
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error \
+              --max-time 20 "$APP_URL" -o response.html &&
+              grep -q 'BP_Systolic' response.html &&
+              grep -q 'BP_Diastolic' response.html; then
+                echo "Rollback recovery successful"
+                exit 0
+            fi
+
+            sleep 10
+          done
+
+          echo "Rollback recovery failed"
+          exit 1
 
       - name: Logging out
         if: always()
