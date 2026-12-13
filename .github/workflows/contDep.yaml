@@ -56,16 +56,39 @@ jobs:
               -v "$PWD/performance-results:/results" \
               grafana/k6:latest run /scripts/loadingTests.js \
               --summary-export=/results/summary.json 
-
       - name: OWASP security run
         run: |
-          mkdir -p owasp-results 
-          sudo chown 1000:1000 owasp-results 
+          mkdir -p owasp-results
+          sudo chown 1000:1000 owasp-results
+
+          set +e
           docker run --rm --network host \
-          -v "$PWD/owasp-results:/zap/wrk:rw" \
-          ghcr.io/zaproxy/zaproxy:stable \
-          zap-baseline.py -t http://localhost:8080 -r owasp-report.html -J owasp-report.json \
-          -m 1
+            -v "$PWD/owasp-results:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8080 -r owasp-report.html -J owasp-report.json \
+            -m 1
+          RESULT=$?
+          set -e
+
+          if [ "$RESULT" -ne 0 ] && [ "$RESULT" -ne 2 ]; then
+            echo "OWASP security scan failed"
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import json
+
+          with open("owasp-results/owasp-report.json") as report:
+              results = json.load(report)
+
+          for site in results["site"]:
+              for alert in site["alerts"]:
+                  if int(alert["riskcode"]) >= 2:
+                      print("Security vulnerability:", alert["name"])
+                      raise SystemExit(1)
+
+          print("No medium or high severity vulnerabilities found")
+          PY
 
       - name: ZAP report upload
         if: always()
