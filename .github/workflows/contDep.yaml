@@ -45,6 +45,17 @@ jobs:
         with:
           name: playwright-report 
           path: playwright-report/
+
+      - name: Running k6 performance tests
+        run: | 
+            mkdir -p performance-results
+            docker run --rm -i --network host \
+              --user "$(id -u):$(id -g)" \
+              -e BASE_URL=http://localhost:8080 \
+              -v "$PWD/tests/performance:/scripts:ro" \
+              -v "$PWD/performance-results:/results" \
+              grafana/k6:latest run /scripts/load-test.js \
+              --summary-export=/results/summary.json 
        
       - name: Displaying the logs of the Docker container
         run: docker logs bloodpressure-app
