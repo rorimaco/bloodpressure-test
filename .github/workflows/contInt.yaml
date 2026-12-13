@@ -106,7 +106,7 @@ jobs:
 
       - name: Security report
         if: always()
-        uses: actions/upload-artifact@6
+        uses: actions/upload-artifact@v6
         with:
           name: dependency-security-report
           path: vulnerable-report.log
