@@ -39,7 +39,6 @@ jobs:
         run: ./node_modules/.bin/playwright install --with-deps chromium
 
       - name: Playrights E2E Tests
-        env:
         run: BASE_URL=http://localhost:8080 ./node_modules/.bin/playwright test tests/end2end --reporter=list,html
 
       - name: Getting the test results
