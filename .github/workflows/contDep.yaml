@@ -54,7 +54,7 @@ jobs:
               -e BASE_URL=http://localhost:8080 \
               -v "$PWD/tests/performance:/scripts:ro" \
               -v "$PWD/performance-results:/results" \
-              grafana/k6:latest run /scripts/load-test.js \
+              grafana/k6:latest run /scripts/loadingTests.js \
               --summary-export=/results/summary.json 
        
       - name: Displaying the logs of the Docker container
