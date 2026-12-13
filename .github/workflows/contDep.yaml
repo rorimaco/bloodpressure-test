@@ -9,12 +9,12 @@ jobs:
   docker-build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checking the source code
+      - name: Source code check
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Building the Docker image
+      - name: Docker image build
         run: docker build -t bloodpressure-test .
 
       - name: Starting the Docker container
@@ -38,10 +38,9 @@ jobs:
       - name: Playwright installation
         run: ./node_modules/.bin/playwright install --with-deps chromium
 
-      - name: E2E Tests in Playwright
+      - name: Playrights E2E Tests
         env:
-          BASE_URL: http://localhost:8080
-        run: ./node_modules/.bin/playwright test tests/end2end --reporter=list,html
+        run: BASE_URL=http://localhost:8080 ./node_modules/.bin/playwright test tests/end2end --reporter=list,html
 
       - name: Getting the test results
         if: always()
@@ -61,17 +60,14 @@ jobs:
             grafana/k6:latest run /scripts/loadingTests.js \
             --summary-export=/results/summary.json
 
-      - name: Performance report upload
+      - name: Uploading the performance reports
         if: always()
         uses: actions/upload-artifact@v6
-        with:
-          name: performance-report
-          path: performance-results/
+        with: {name: performance-report, path: performance-results/}
 
       - name: OWASP security run
         run: |
           mkdir -p owasp-results && sudo chown 1000:1000 owasp-results
-
           set +e
           docker run --rm --network host \
             -v "$PWD/owasp-results:/zap/wrk:rw" \
@@ -138,8 +134,6 @@ jobs:
   deploy-azure:
     needs: publish-image
     if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'rorimaco/bloodpressure-test'
-    permissions:
-      contents: read
-      id-token: write
+    permissions: { contents: read, id-token: write}
     uses: ./.github/workflows/azure.yaml
     secrets: inherit
