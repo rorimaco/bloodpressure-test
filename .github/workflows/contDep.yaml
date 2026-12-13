@@ -60,6 +60,7 @@ jobs:
       - name: OWASP security run
         run: |
           mkdir -p owasp-results
+          docker run --rm --network host \
           -v "$PWD/tests/security:/zap/wrk:rw" \
           ghcr.io/zaproxy/zaproxy:stable \
           zap-baseline.py -t http://localhost:8080 -r owasp-report.html -J owasp-report.json \
