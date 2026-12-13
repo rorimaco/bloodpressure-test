@@ -118,6 +118,7 @@ jobs:
       packages: write
       id-token: write
     uses: ./.github/workflows/contDep.yaml
+    secrets: inherit
 
 
 
