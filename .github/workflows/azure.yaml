@@ -12,7 +12,7 @@ jobs:
       contents: read
       id-token: write
 
-    concurrency: 
+    concurrency:
       group: azure-production
       cancel-in-progress: false
 
@@ -22,13 +22,6 @@ jobs:
       AZURE_CORE_OUTPUT: none
 
     steps:
-      - name: Authentication
-        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
       - name: Checking Azure credentials
         env:
           CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -51,6 +44,14 @@ jobs:
           fi
 
           echo "All Azure credentials are present"
+
+      - name: Authentication
+        id: authentication
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Saving the previous Docker image
         id: previous
@@ -84,9 +85,9 @@ jobs:
         id: deployment
         run: |
           az containerapp update \
-          --name "$APP_NAME" \
-          --resource-group "$RESOURCE_GROUP" \
-          --image "ghcr.io/rorimaco/bloodpressure-test:${GITHUB_SHA}"
+            --name "$APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "ghcr.io/rorimaco/bloodpressure-test:${GITHUB_SHA}"
 
       - name: Production smoke testing
         env:
@@ -110,7 +111,7 @@ jobs:
 
       - name: Automatic rollback
         id: rollback
-        if: ${{ failure() && steps.previous.outcome == 'success' || steps.deployment.outcome == 'failure' }}
+        if: ${{ failure() && steps.previous.outcome == 'success' && (steps.deployment.outcome == 'success' || steps.deployment.outcome == 'failure') }}
         env:
           PREVIOUS_IMAGE: ${{ steps.previous.outputs.image }}
         run: |
@@ -122,7 +123,7 @@ jobs:
             --image "$PREVIOUS_IMAGE"
 
       - name: Checking rollback recovery
-        if: ${{ failure() && steps.previous.outcome == 'success' }}
+        if: ${{ failure() && steps.rollback.outcome == 'success' }}
         env:
           APP_URL: ${{ steps.application.outputs.url }}
         run: |
@@ -142,6 +143,5 @@ jobs:
           exit 1
 
       - name: Logging out
-        if: always()
+        if: always() && steps.authentication.outcome == 'success'
         run: az logout
-    
